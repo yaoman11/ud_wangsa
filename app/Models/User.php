@@ -28,4 +28,5 @@ class User extends Authenticatable
     {
         return $this->hasMany(Orders::class, 'users_id');
     }
+    
 }
