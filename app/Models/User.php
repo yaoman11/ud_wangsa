@@ -11,22 +11,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class User extends Authenticatable
 {
+    public $timestamps = true;
     protected $fillable = [
         'name',
         'username',
-        'email',
         'password',
+        'email',
         'phone_number',
         'role',
+        'created_at',
+        'updated_at',
     ];
-
-    public function cart()
+    public function deliveryNotes()
     {
-        return $this->hasOne(Carts::class, 'users_id');
+        return $this->hasMany(DeliveryNote::class, 'courier_id');
     }
-    public function orders()
-    {
-        return $this->hasMany(Orders::class, 'users_id');
-    }
-    
 }

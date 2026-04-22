@@ -7,7 +7,6 @@
     <title>Auth</title>
     <link href="https://fonts.googleapis.com/css?family=Montserrat:400,800" rel="stylesheet">
     <style>
-        /* Styling mirip template */
         * {
             box-sizing: border-box;
         }
@@ -22,7 +21,7 @@
             margin: 0;
         }
 
-        .container {
+        .auth-container {
             background: #fff;
             border-radius: 10px;
             box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25),
@@ -54,11 +53,11 @@
             z-index: 1;
         }
 
-        .container.right-panel-active .sign-in-container {
+        .auth-container.right-panel-active .sign-in-container {
             transform: translateX(100%);
         }
 
-        .container.right-panel-active .sign-up-container {
+        .auth-container.right-panel-active .sign-up-container {
             transform: translateX(100%);
             opacity: 1;
             z-index: 5;
@@ -73,6 +72,14 @@
             align-items: center;
             height: 100%;
             text-align: center;
+        }
+
+        /* Register form needs scroll due to many fields */
+        #registerForm {
+            justify-content: flex-start;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            overflow-y: auto;
         }
 
         input {
@@ -94,6 +101,7 @@
             letter-spacing: 1px;
             transition: background 0.3s ease-in-out;
             cursor: pointer;
+            margin-top: 10px;
         }
 
         button:hover {
@@ -140,11 +148,11 @@
             transition: transform 0.6s ease-in-out;
         }
 
-        .container.right-panel-active .overlay-container {
+        .auth-container.right-panel-active .overlay-container {
             transform: translateX(-100%);
         }
 
-        .container.right-panel-active .overlay {
+        .auth-container.right-panel-active .overlay {
             transform: translateX(50%);
         }
 
@@ -170,11 +178,45 @@
             right: 0;
             transform: none;
         }
+
+        /* Error message styling */
+        .error-message {
+            background: #ffe0e0;
+            color: #c00;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            width: 100%;
+            margin-bottom: 10px;
+            display: none;
+            text-align: left;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* Success message styling */
+        .success-message {
+            background: #e0ffe0;
+            color: #080;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            width: 100%;
+            margin-bottom: 10px;
+            display: none;
+            text-align: left;
+        }
+
+        .success-message.show {
+            display: block;
+        }
     </style>
 </head>
 
 <body>
-    <div class="container" id="container">
+    <div class="auth-container" id="container">
         <div class="form-container sign-up-container">
             @include('auth.register')
         </div>
@@ -186,12 +228,12 @@
                 <div class="overlay-panel overlay-left">
                     <h1>Welcome Back!</h1>
                     <p>To keep connected, please login with your personal info</p>
-                    <button class="ghost" id="signIn">Sign In</button>
+                    <button type="button" class="ghost" id="signIn">Sign In</button>
                 </div>
                 <div class="overlay-panel overlay-right">
                     <h1>Hello, Friend!</h1>
                     <p>Enter your personal details and start journey with us</p>
-                    <button class="ghost" id="signUp">Sign Up</button>
+                    <button type="button" class="ghost" id="signUp">Sign Up</button>
                 </div>
             </div>
         </div>
@@ -200,8 +242,80 @@
         const signUpButton = document.getElementById('signUp');
         const signInButton = document.getElementById('signIn');
         const container = document.getElementById('container');
+
         signUpButton.addEventListener('click', () => container.classList.add("right-panel-active"));
         signInButton.addEventListener('click', () => container.classList.remove("right-panel-active"));
+
+        // Handle Login Form dengan AJAX
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const errorDiv = document.getElementById('loginError');
+            errorDiv.classList.remove('show');
+            
+            const formData = new FormData(this);
+            
+            fetch('{{ route("login") }}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    errorDiv.innerHTML = data.message;
+                    errorDiv.classList.add('show');
+                }
+            })
+            .catch(error => {
+                errorDiv.innerHTML = 'Terjadi kesalahan, silakan coba lagi.';
+                errorDiv.classList.add('show');
+            });
+        });
+
+        // Handle Register Form dengan AJAX
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const errorDiv = document.getElementById('registerError');
+            const successDiv = document.getElementById('registerSuccess');
+            errorDiv.classList.remove('show');
+            successDiv.classList.remove('show');
+            
+            const formData = new FormData(this);
+            
+            fetch('{{ route("register") }}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    successDiv.innerHTML = data.message;
+                    successDiv.classList.add('show');
+                    document.getElementById('registerForm').reset();
+                    // Switch to login panel after 2 seconds
+                    setTimeout(() => {
+                        container.classList.remove("right-panel-active");
+                        successDiv.classList.remove('show');
+                    }, 2000);
+                } else {
+                    errorDiv.innerHTML = data.message;
+                    errorDiv.classList.add('show');
+                }
+            })
+            .catch(error => {
+                errorDiv.innerHTML = 'Terjadi kesalahan, silakan coba lagi.';
+                errorDiv.classList.add('show');
+            });
+        });
     </script>
 </body>
 
